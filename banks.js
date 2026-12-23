@@ -60,7 +60,7 @@ window.BANKS = [
   /* ───────────────────── 大学 ───────────────────── */
   {
     id:'uni', name:'大学', short:'大学', sub:'UNIVERSITY',
-    citePrefix:'',
+    citePrefix:'《独裁者手册》',
     cards: window.CARDS_UNI,
     blurb:'你是刚入学的大一新生。',
     NM:{ hp:'学分', money:'生活费', ally:'人脉', folk:'心情' },
@@ -104,7 +104,7 @@ window.BANKS = [
   /* ───────────────────── 高中 ───────────────────── */
   {
     id:'hs', name:'高中', short:'高中', sub:'HIGH SCHOOL',
-    citePrefix:'',
+    citePrefix:'《独裁者手册》',
     cards: window.CARDS_HS,
     blurb:'你是刚踏进校门的高一新生。',
     NM:{ hp:'成绩', money:'零花钱', ally:'人缘', folk:'心态' },
@@ -148,7 +148,7 @@ window.BANKS = [
   /* ───────────────────── 职场 ───────────────────── */
   {
     id:'work', name:'职场', short:'职场', sub:'THE OFFICE',
-    citePrefix:'',
+    citePrefix:'《独裁者手册》',
     cards: window.CARDS_WORK,
     blurb:'你是入职第一天的新人。',
     NM:{ hp:'业绩', money:'存款', ally:'人脉', folk:'心情' },

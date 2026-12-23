@@ -1,5 +1,5 @@
-// 离线缓存：首屏 + 全部题库。改版时把 CACHE 版本号 +1。
-const CACHE = 'drl-v4-2';
+﻿// 离线缓存：首屏 + 全部题库。改版时把 CACHE 版本号 +1。
+const CACHE = 'drl-v5-2';
 const ASSETS = [
   './',
   './index.html',

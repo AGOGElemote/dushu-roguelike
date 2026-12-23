@@ -44,6 +44,24 @@ body{
 .stat[data-k="money"] .bar i{background:linear-gradient(90deg,#4a9fe0,#8fd3ff)}
 .stat[data-k="ally"] .bar i{background:linear-gradient(90deg,#9770f0,#c9a2ff)}
 .stat[data-k="folk"] .bar i{background:linear-gradient(90deg,#4fbf60,#9be08f)}
+/* v5：量表 > 90 燃火 */
+.stat .stat-head span:first-child{display:inline-block}
+.stat.fire .stat-head span:first-child{color:#ff9f43;text-shadow:0 0 10px rgba(255,120,20,.75)}
+.stat.fire .stat-head span:first-child::after{content:'🔥';margin-left:3px;display:inline-block;transform-origin:50% 90%;animation:flame .42s ease-in-out infinite alternate}
+.stat.fire .val{color:#ffca6a;text-shadow:0 0 12px rgba(255,140,30,.8);animation:firepulse .9s ease-in-out infinite alternate}
+.stat.fire .bar{overflow:visible;box-shadow:0 0 0 1px rgba(255,140,40,.35),0 0 12px rgba(255,120,0,.45);animation:fireglow .7s ease-in-out infinite alternate}
+.stat.fire .bar i{position:relative;box-shadow:0 0 10px rgba(255,150,40,.9),0 0 22px rgba(255,90,0,.55)}
+.stat.fire .bar i::after{content:'';position:absolute;right:-3px;top:-9px;width:12px;height:19px;pointer-events:none;
+  border-radius:50% 50% 46% 46%;transform-origin:50% 100%;
+  background:radial-gradient(circle at 50% 72%,#fff3b0 0%,#ffc24a 38%,#ff6a00 62%,rgba(255,70,0,0) 76%);
+  filter:blur(.4px);animation:flame .42s ease-in-out infinite alternate}
+.stat.fire .bar i::before{content:'';position:absolute;right:4px;top:-13px;width:9px;height:15px;pointer-events:none;opacity:.85;
+  border-radius:50% 50% 46% 46%;transform-origin:50% 100%;
+  background:radial-gradient(circle at 50% 72%,#fff8d6 0%,#ffd166 40%,#ff8a00 64%,rgba(255,90,0,0) 78%);
+  animation:flame .33s ease-in-out infinite alternate-reverse}
+@keyframes flame{0%{transform:translateY(1px) scale(.86,.8) rotate(-5deg);opacity:.8}100%{transform:translateY(-4px) scale(1.08,1.3) rotate(5deg);opacity:1}}
+@keyframes fireglow{0%{box-shadow:0 0 0 1px rgba(255,140,40,.3),0 0 8px rgba(255,120,0,.35)}100%{box-shadow:0 0 0 1px rgba(255,170,60,.55),0 0 20px rgba(255,150,30,.8)}}
+@keyframes firepulse{0%{opacity:1}100%{opacity:.78}}
 /* ───────── tap 开关（iPhone 真震动用） ───────── */
 .tap{position:relative}
 .tap .sw{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;z-index:5;cursor:pointer}
@@ -140,14 +158,14 @@ body{
 #fx .btn{max-width:340px;margin:22px auto 0}
 /* 震屏 */
 @keyframes shake{
-  0%{transform:translate(0,0)}
-  20%{transform:translate(calc(var(--sh,1)*5px),calc(var(--sh,1)*-4px))}
-  40%{transform:translate(calc(var(--sh,1)*-5px),calc(var(--sh,1)*3px))}
-  60%{transform:translate(calc(var(--sh,1)*3px),calc(var(--sh,1)*2px))}
-  80%{transform:translate(calc(var(--sh,1)*-2px),calc(var(--sh,1)*-1px))}
-  100%{transform:translate(0,0)}
+  0%{transform:translate(0,0) rotate(0)}
+  15%{transform:translate(calc(var(--sh,1)*8px),calc(var(--sh,1)*-6px)) rotate(calc(var(--sh,1)*.35deg))}
+  35%{transform:translate(calc(var(--sh,1)*-8px),calc(var(--sh,1)*6px)) rotate(calc(var(--sh,1)*-.35deg))}
+  55%{transform:translate(calc(var(--sh,1)*6px),calc(var(--sh,1)*4px)) rotate(calc(var(--sh,1)*.25deg))}
+  75%{transform:translate(calc(var(--sh,1)*-4px),calc(var(--sh,1)*-3px)) rotate(calc(var(--sh,1)*-.15deg))}
+  100%{transform:translate(0,0) rotate(0)}
 }
-#app.shake{animation:shake .22s linear}
+#app.shake{animation:shake .34s linear}
 /* 结局 */
 .end{text-align:center;padding-top:8vh;animation:fadein .6s ease}
 .end .big{font-size:40px;font-weight:900;letter-spacing:.08em;color:var(--gold2);margin:10px 0}
@@ -485,8 +503,8 @@ function shake(power){
 }
 
 /* ───────── 特效：闪屏 / 碎屑 / 大字 ───────── */
-var GOLD_FLASH = 'radial-gradient(circle at 50% 40%, rgba(240,210,138,.95), rgba(240,210,138,0) 70%)';
-var RED_FLASH  = 'radial-gradient(circle at 50% 40%, rgba(255,60,60,.92), rgba(255,60,60,0) 70%)';
+var GREEN_EDGE = 'radial-gradient(ellipse at 50% 50%, rgba(60,230,120,0) 40%, rgba(60,230,120,.35) 72%, rgba(70,240,130,.92) 100%)';
+var RED_EDGE   = 'radial-gradient(ellipse at 50% 50%, rgba(255,60,60,0) 40%, rgba(255,60,60,.35) 72%, rgba(255,60,60,.92) 100%)';
 function flash(bg, a){
   if (!flashEl) return;
   flashEl.style.transition = 'none';
@@ -585,7 +603,10 @@ function syncHud(bumpKey){
     disp[k] = tv;
     b.style.width = tv + '%';
     var box = document.querySelector('.stat[data-k="' + k + '"]');
-    if (box){ if (S && tv <= 20) box.classList.add('low'); else box.classList.remove('low'); }
+    if (box){
+      if (S && tv <= 20) box.classList.add('low'); else box.classList.remove('low');
+      if (S && tv > 90) box.classList.add('fire'); else box.classList.remove('fire');
+    }
     if (bumpKey === k){ v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
   }
   var cc = S ? curCard() : null;
@@ -868,18 +889,18 @@ function showFx(before, after, notes, o, dead, trig){
       el.innerHTML = '<span class="fx-label">' + NM[it.k] + '</span>' +
                      '<span class="fx-num">' + (it.d > 0 ? '+' : '') + it.d + '</span>';
       itemsEl.appendChild(el);
-      var mag = Math.min(2, 0.5 + Math.abs(it.d) / 16);
+      var mag = Math.min(2.6, 0.8 + Math.abs(it.d) / 14);
       shake(mag);
       var r = el.getBoundingClientRect();
       var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       if (it.d > 0){
         blip(520, .09, 'triangle', .09, 780);
-        flash(GOLD_FLASH, Math.min(.5, .18 + it.d / 60));
+        flash(GREEN_EDGE, Math.min(.9, .5 + it.d / 40));
         burst(cx, cy, '#f0d28a', 10 + Math.min(8, it.d), 70);
         if (it.d >= 15) stamp(GAIN[it.k] || '大 笔 进 账', 'gold');
       } else {
         blip(300, .16, 'sawtooth', .1, 110);
-        flash(RED_FLASH, Math.min(.55, .22 + (-it.d) / 50));
+        flash(RED_EDGE, Math.min(.95, .55 + (-it.d) / 40));
         burst(cx, cy, '#ff5252', 10 + Math.min(8, -it.d), 70);
         if (it.d <= -15) stamp(HIT[it.k] || '重 创', 'red');
       }
@@ -905,7 +926,7 @@ function showFx(before, after, notes, o, dead, trig){
     res.innerHTML = '<p class="res-text">' + o.res + '</p>' +
       (dead ? '<p class="res-dead">☠ ' + dead + '</p>' : '');
     fx.appendChild(res);
-    if (dead){ flash(RED_FLASH, .6); shake(2); thump(.45, 120, 30, .5); }
+    if (dead){ flash(RED_EDGE, .9); shake(2.6); thump(.45, 120, 30, .5); }
 
     var btn = document.createElement('label');
     btn.className = 'btn tap';
