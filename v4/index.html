@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0809">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="读书肉鸽">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>读书肉鸽 v7.0 · 四套题库</title>
+<style>
+:root{
+  --bg:#0a0809; --gold:#d9b45b; --gold2:#f0d28a; --red:#ff5252; --green:#7ee06f;
+  --ink:#efe7d8; --muted:#8f826c; --line:#3a2a2a;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(120% 70% at 50% 0%, #33100f 0%, #120c0c 55%, #060505 100%) fixed;
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+#app{
+  display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto;
+  padding-top:var(--safe-top);
+}
+/* ───────── HUD ───────── */
+#hud{flex:0 0 auto;padding:10px 14px 4px}
+.hud-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--gold);letter-spacing:.06em;margin-bottom:6px}
+.hud-top .step{font-variant-numeric:tabular-nums;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+.stat-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--muted)}
+.stat .val{font-size:17px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat .val.bump{animation:bump .32s ease}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.bar{height:4px;background:#251a1a;border-radius:2px;overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;border-radius:2px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.stat[data-k="hp"] .bar i{background:linear-gradient(90deg,#d9b45b,#f5d78a)}
+.stat[data-k="money"] .bar i{background:linear-gradient(90deg,#4a9fe0,#8fd3ff)}
+.stat[data-k="ally"] .bar i{background:linear-gradient(90deg,#9770f0,#c9a2ff)}
+.stat[data-k="folk"] .bar i{background:linear-gradient(90deg,#4fbf60,#9be08f)}
+/* v5：量表 > 90 燃火 */
+.stat .stat-head span:first-child{display:inline-block}
+.stat.fire .stat-head span:first-child{color:#ff9f43;text-shadow:0 0 10px rgba(255,120,20,.75)}
+.stat.fire .stat-head span:first-child::after{content:'🔥';margin-left:3px;display:inline-block;transform-origin:50% 90%;animation:flame .42s ease-in-out infinite alternate}
+.stat.fire .val{color:#ffca6a;text-shadow:0 0 12px rgba(255,140,30,.8);animation:firepulse .9s ease-in-out infinite alternate}
+.stat.fire .bar{overflow:visible;box-shadow:0 0 0 1px rgba(255,140,40,.35),0 0 12px rgba(255,120,0,.45);animation:fireglow .7s ease-in-out infinite alternate}
+.stat.fire .bar i{position:relative;box-shadow:0 0 10px rgba(255,150,40,.9),0 0 22px rgba(255,90,0,.55)}
+.stat.fire .bar i::after{content:'';position:absolute;right:-3px;top:-9px;width:12px;height:19px;pointer-events:none;
+  border-radius:50% 50% 46% 46%;transform-origin:50% 100%;
+  background:radial-gradient(circle at 50% 72%,#fff3b0 0%,#ffc24a 38%,#ff6a00 62%,rgba(255,70,0,0) 76%);
+  filter:blur(.4px);animation:flame .42s ease-in-out infinite alternate}
+.stat.fire .bar i::before{content:'';position:absolute;right:4px;top:-13px;width:9px;height:15px;pointer-events:none;opacity:.85;
+  border-radius:50% 50% 46% 46%;transform-origin:50% 100%;
+  background:radial-gradient(circle at 50% 72%,#fff8d6 0%,#ffd166 40%,#ff8a00 64%,rgba(255,90,0,0) 78%);
+  animation:flame .33s ease-in-out infinite alternate-reverse}
+@keyframes flame{0%{transform:translateY(1px) scale(.86,.8) rotate(-5deg);opacity:.8}100%{transform:translateY(-4px) scale(1.08,1.3) rotate(5deg);opacity:1}}
+@keyframes fireglow{0%{box-shadow:0 0 0 1px rgba(255,140,40,.3),0 0 8px rgba(255,120,0,.35)}100%{box-shadow:0 0 0 1px rgba(255,170,60,.55),0 0 20px rgba(255,150,30,.8)}}
+@keyframes firepulse{0%{opacity:1}100%{opacity:.78}}
+/* ───────── tap 开关（iPhone 真震动用） ───────── */
+.tap{position:relative}
+.tap .sw{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;z-index:5;cursor:pointer}
+/* ───────── stage ───────── */
+#stage{flex:1 1 auto;overflow-y:auto;padding:4px 14px 28px;-webkit-overflow-scrolling:touch}
+.eyebrow{font-size:11px;letter-spacing:.3em;color:var(--muted);text-align:center;margin:26px 0 6px}
+.cover{text-align:center;padding-top:6vh}
+.cover h1{font-size:44px;margin:6px 0 2px;letter-spacing:.06em;color:var(--gold2);text-shadow:0 0 30px rgba(217,180,91,.25)}
+.cover .sub{font-size:13px;letter-spacing:.5em;color:var(--gold);margin:4px 0 20px}
+.cover .blurb{font-size:15px;line-height:1.9;color:#cfc3ad;margin:0 0 26px}
+.btn{
+  display:block;width:100%;border:none;border-radius:14px;padding:15px 18px;font-size:17px;font-weight:800;
+  color:#1c1000;background:linear-gradient(180deg,#e5bd66,#a87b25);margin:10px 0;cursor:pointer;
+  box-shadow:0 6px 22px rgba(217,180,91,.18);text-align:center;user-select:none;
+}
+.btn:active{transform:scale(.975)}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid #5a4324;box-shadow:none;font-weight:600;font-size:15px;padding:12px}
+.btn.link{background:none;color:var(--muted);font-weight:500;font-size:13px;text-decoration:underline;box-shadow:none;padding:8px}
+/* 题库选择 */
+.banks{display:flex;flex-direction:column;gap:10px;margin:18px 0 10px}
+.bankcard{
+  display:block;position:relative;text-align:left;padding:14px 16px;border-radius:14px;
+  background:linear-gradient(180deg,#1e1515,#150e0e);border:1px solid var(--line);
+  cursor:pointer;user-select:none;transition:transform .08s ease,border-color .15s;
+}
+.bankcard:active{transform:scale(.98);border-color:var(--gold)}
+.bc-head{display:flex;justify-content:space-between;align-items:baseline}
+.bc-name{font-size:19px;font-weight:800;color:var(--gold2);letter-spacing:.04em}
+.bc-flag{font-size:11px;color:var(--green)}
+.bc-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.bc-state{font-size:12px;color:var(--gold);margin-top:6px}
+.foot{font-size:12px;color:var(--muted);line-height:1.7;margin-top:14px}
+/* 卡片 */
+.card{padding-top:6px}
+.tag{font-size:11px;letter-spacing:.18em;color:var(--gold);margin:10px 0 8px}
+.quote{
+  border-left:3px solid var(--gold);padding:2px 0 2px 13px;margin:0 0 6px;
+  color:#e9dfc9;font-size:15px;line-height:1.72;
+}
+.cite{font-size:11px;color:var(--muted);margin-bottom:14px}
+.scene{font-size:19px;font-weight:800;line-height:1.45;margin:16px 0 14px}
+.opts{display:block;margin-top:6px}
+.opt{
+  display:flex;width:100%;gap:11px;align-items:center;text-align:left;margin-bottom:10px;padding:14px 14px;
+  background:linear-gradient(180deg,#1e1515,#150e0e);border:1px solid var(--line);border-radius:14px;
+  color:var(--ink);font-size:16.5px;line-height:1.4;cursor:pointer;
+  transition:transform .08s ease, border-color .15s;user-select:none;
+}
+.opt:active{transform:scale(.97);border-color:var(--gold)}
+.opt .key{
+  flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#2b1a1a;color:var(--gold);
+  font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;
+}
+/* 章过渡 */
+.chapscreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center;animation:fadein .5s ease}
+.chapscreen .no{font-size:14px;letter-spacing:.5em;color:var(--gold);margin-bottom:10px}
+.chapscreen .nm{font-size:34px;font-weight:900;line-height:1.25;letter-spacing:.04em}
+.chapscreen .hint{margin-top:34px;font-size:13px;color:var(--muted);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 规则 */
+.rule h2{font-size:20px;color:var(--gold2);margin:14px 0 8px}
+.rule p{font-size:15px;line-height:1.8;color:#d5c9b4;margin:8px 0}
+.rule ul{margin:8px 0;padding-left:18px;font-size:15px;line-height:1.85;color:#d5c9b4}
+.rule b{color:var(--gold2)}
+/* 权术卡 */
+.perks{padding-top:4px}
+.perks h2{font-size:14px;color:var(--muted);font-weight:500;margin:0 0 14px;text-align:center;letter-spacing:.05em}
+.perk{
+  display:block;position:relative;margin-bottom:12px;padding:16px;border-radius:14px;
+  background:linear-gradient(180deg,#24191a,#160f10);border:1px solid #4a3324;
+  animation:rise .35s ease;user-select:none;
+}
+.perk + .perk{animation-delay:.06s}
+.perk:active{border-color:var(--gold);transform:scale(.985)}
+.perk-name{font-size:18px;font-weight:800;color:var(--gold2);margin-bottom:4px}
+.perk-desc{font-size:14.5px;line-height:1.55;color:#d3c6ae}
+/* ───────── FX ───────── */
+#fx{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:26px 20px;text-align:center;background:rgba(4,3,3,.88);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);overflow-y:auto}
+#fx.on{display:flex}
+.fx-items{min-height:12vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fx-item{display:flex;align-items:baseline;gap:10px;margin:2px 0;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
+.fx-item .fx-label{font-size:15px;color:var(--muted)}
+.fx-item .fx-num{font-size:42px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.fx-item.plus .fx-num{color:var(--green);text-shadow:0 0 22px rgba(126,224,111,.35)}
+.fx-item.minus .fx-num{color:var(--red);text-shadow:0 0 22px rgba(255,82,82,.35)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}65%{transform:scale(1.22);opacity:1}100%{transform:scale(1)}}
+.fx-note{margin-top:10px;font-size:13px;color:#e0b25c}
+.fx-res{margin-top:16px;max-width:480px;animation:rise .32s ease}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.fx-res .res-text{font-size:16.5px;line-height:1.65;color:#ded2bd;margin:0}
+.fx-res .res-dead{margin-top:14px;font-size:20px;font-weight:900;color:var(--red);letter-spacing:.06em}
+#fx .btn{max-width:340px;margin:22px auto 0}
+/* 震屏 */
+@keyframes shake{
+  0%{transform:translate(0,0) rotate(0)}
+  15%{transform:translate(calc(var(--sh,1)*8px),calc(var(--sh,1)*-6px)) rotate(calc(var(--sh,1)*.35deg))}
+  35%{transform:translate(calc(var(--sh,1)*-8px),calc(var(--sh,1)*6px)) rotate(calc(var(--sh,1)*-.35deg))}
+  55%{transform:translate(calc(var(--sh,1)*6px),calc(var(--sh,1)*4px)) rotate(calc(var(--sh,1)*.25deg))}
+  75%{transform:translate(calc(var(--sh,1)*-4px),calc(var(--sh,1)*-3px)) rotate(calc(var(--sh,1)*-.15deg))}
+  100%{transform:translate(0,0) rotate(0)}
+}
+#app.shake{animation:shake .34s linear}
+/* 结局 */
+.end{text-align:center;padding-top:8vh;animation:fadein .6s ease}
+.end .big{font-size:40px;font-weight:900;letter-spacing:.08em;color:var(--gold2);margin:10px 0}
+.end .big.dead{color:var(--red)}
+.end .desc{font-size:15.5px;line-height:1.8;color:#d3c7b1;margin:14px auto 20px;max-width:380px}
+.end .rank{display:inline-block;border:1px solid #5a4324;border-radius:999px;padding:7px 18px;color:var(--gold);font-size:14px;letter-spacing:.1em;margin:4px 0 6px}
+.end .stats-line{font-size:13px;color:var(--muted);margin:12px 0 0;font-variant-numeric:tabular-nums}
+.end .perks-line{font-size:12px;color:var(--gold);margin:10px 0 0;opacity:.85}
+.end .verdict{font-size:13.5px;color:#a89a80;line-height:1.7;margin:16px auto 0;max-width:360px}
+.v7-list{display:flex;flex-direction:column;gap:10px;margin:18px 0}.v7-item{padding:15px;border:1px solid #4a3324;border-radius:13px;background:linear-gradient(180deg,#241919,#150e0e)}.v7-item b{display:block;color:var(--gold2);font-size:17px;margin-bottom:5px}.v7-item span{font-size:13px;color:#cfc3ad;line-height:1.6}.v7-kicker{text-align:center;color:var(--gold);font-size:11px;letter-spacing:.28em;margin:24px 0 8px}.v7-title{text-align:center;font-size:28px;color:var(--gold2);font-weight:900;margin:8px 0}.v7-muted{text-align:center;color:var(--muted);font-size:12px;line-height:1.7}
+/* ───────── v3 特效 ───────── */
+#flash{position:fixed;inset:0;z-index:58;pointer-events:none;opacity:0}
+#parts{position:fixed;inset:0;z-index:75;pointer-events:none;overflow:hidden}
+.par{position:absolute;border-radius:50%;opacity:0;animation:parfly .7s ease-out forwards}
+@keyframes parfly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.15)}}
+.stamp{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) rotate(-7deg);font-size:50px;font-weight:900;letter-spacing:.1em;white-space:nowrap;pointer-events:none;z-index:5;animation:stampin .95s ease forwards}
+.stamp.red{color:#ff5252;text-shadow:0 0 34px rgba(255,82,82,.75)}
+.stamp.gold{color:#f0d28a;text-shadow:0 0 34px rgba(240,210,138,.7)}
+@keyframes stampin{0%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(2.4)}15%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}72%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(1.08)}}
+.stat.low .val{color:var(--red);animation:lowpulse .9s infinite}
+@keyframes lowpulse{0%,100%{opacity:1}50%{opacity:.4;text-shadow:0 0 14px rgba(255,82,82,.8)}}
+.chapscreen .no{animation:chapNo .7s ease both}
+.chapscreen .nm{animation:chapNm .8s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes chapNo{0%{opacity:0;letter-spacing:1.1em}100%{opacity:1;letter-spacing:.5em}}
+@keyframes chapNm{0%{opacity:0;transform:scale(1.12);filter:blur(7px)}100%{opacity:1;transform:none;filter:none}}
+.perk-list .perk:nth-child(2){animation-delay:.08s}
+.perk-list .perk:nth-child(3){animation-delay:.16s}
+.end .big{animation:bigIn .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes bigIn{0%{opacity:0;transform:scale(1.6);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+/* ───────── v4：小丑牌栏 ───────── */
+#jokers{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 14px calc(10px + var(--safe-bot));overflow-x:auto}
+#jokers:empty{display:none}
+.jk-lbl{flex:0 0 auto;font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.joker{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--gold2);padding:5px 10px;border-radius:8px;
+  background:linear-gradient(180deg,#2a1d1d,#170f10);border:1px solid #5a4324;white-space:nowrap}
+.joker.hit{animation:jbounce .55s ease}
+@keyframes jbounce{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-5deg);box-shadow:0 0 18px rgba(240,210,138,.8)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud"></header>
+  <main id="stage"></main>
+  <div id="jokers"></div>
+</div>
+<div id="fx"></div>
+<div id="flash"></div>
+<div id="parts"></div>
+
+<script src="cards.js"></script>
+<script src="cards_uni.js"></script>
+<script src="cards_hs.js"></script>
+<script src="cards_work.js"></script>
+<script src="banks.js"></script>
+<script>
+(function(){
+'use strict';
+
+var BANKS = window.BANKS || [];
+var BANK = null;
+var CARDS = [];
+var KEY = 'drl_save_v7';
+var META_KEY = 'drl_meta_v7';
+var NS = ['hp','money','ally','folk'];
+var NM = {};
+var PER_CH = 3;      // 每章每局随机抽几张 → 10 章 × 3 = 30 关
+var PER_EVERY = 5;   // 每过几关抽一张权术卡 → 一局 5 张
+
+var app = document.getElementById('app');
+var hud = document.getElementById('hud');
+var stage = document.getElementById('stage');
+var jokersEl = document.getElementById('jokers');
+var fx = document.getElementById('fx');
+var flashEl = document.getElementById('flash');
+var partsEl = document.getElementById('parts');
+
+var S = null;
+var phase = 'home';   // home | bank | rule | card | chap | perk | relic | route | archive | codex | end
+var PICK = null;      // 本次抽到的三张权术卡
+var disp = {};        // HUD 上正在显示的数字（做滚动用）
+
+/* ───────── 权术卡（削过数值） ───────── */
+var PERKS = [
+  { id:'prop',   name:'宣传机器',   desc:function(n){ return n.folk + '受到的伤害 −30%。'; } },
+  { id:'police', name:'自己人',     desc:function(n){ return n.ally + '受到的伤害 −30%。'; } },
+  { id:'slush',  name:'小金库',     desc:function(n){ return n.money + '受到的伤害 −30%；' + n.money + '见底时，' + n.ally + '只掉 5。'; } },
+  { id:'court',  name:'保护伞',     desc:function(n){ return n.hp + '受到的伤害 −30%。'; } },
+  { id:'donor',  name:'金主',       desc:function(n){ return '每过一关，' + n.money + ' +3。'; } },
+  { id:'bread',  name:'甜头',       desc:function(n){ return '每过一关，' + n.folk + ' +2。'; } },
+  { id:'fear',   name:'立威',       desc:function(n){ return '每过一关，' + n.ally + ' +2，' + n.folk + ' −1。'; } },
+  { id:'fan',    name:'人设',       desc:function(n){ return '每过一关，' + n.hp + ' +2。'; } },
+  { id:'tariff', name:'抽成',       desc:function(n){ return '每过一关，' + n.money + ' +2，' + n.folk + ' −1。'; } },
+  { id:'purge',  name:'清洗',       desc:function(n){ return '每过一关，' + n.ally + ' +2，' + n.hp + ' −1。'; } },
+  { id:'stack',  name:'替罪羊',     desc:function(n){ return '第一次倒下时不死：' + n.hp + '回 35，其余回 5。'; } },
+  { id:'floor',  name:'底线',       desc:function(n){ return n.folk + '永远不会掉到 25 以下。'; } }
+];
+function perkById(id){ for (var i=0;i<PERKS.length;i++) if (PERKS[i].id === id) return PERKS[i]; return null; }
+function perkName(id){ var p = perkById(id); return p ? p.name : id; }
+
+function shuffle(a){ for (var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function chapterList(){
+  var out = [];
+  for (var i=0;i<CARDS.length;i++) if (out.indexOf(CARDS[i].ch) < 0) out.push(CARDS[i].ch);
+  out.sort(function(a,b){ return a-b; });
+  return out;
+}
+/* 一局的牌堆：每章从它那几张里随机抽 PER_CH 张（章内顺序也随机） */
+function buildDeck(){
+  var deck = [], chs = chapterList();
+  for (var c=0;c<chs.length;c++){
+    var pool = [];
+    for (var i=0;i<CARDS.length;i++) if (CARDS[i].ch === chs[c]) pool.push(i);
+    shuffle(pool);
+    for (var k=0;k<Math.min(PER_CH, pool.length);k++) deck.push(pool[k]);
+  }
+  return deck;
+}
+function maxStages(){ return chapterList().length * PER_CH; }
+function dl(){ return (S && S.deck) ? S.deck.length : 0; }
+function curCard(){ return (S && S.deck) ? CARDS[S.deck[Math.min(S.idx, S.deck.length - 1)]] : null; }
+function prevCard(){ return (S && S.idx > 0) ? CARDS[S.deck[S.idx - 1]] : null; }
+
+function bankById(id){ for (var i=0;i<BANKS.length;i++) if (BANKS[i].id === id) return BANKS[i]; return null; }
+function sKey(id){ return KEY + '_' + id; }
+function readSave(id){ try{ var raw=localStorage.getItem(sKey(id)); if(!raw){raw=localStorage.getItem('drl_save_v4_'+id); if(raw){localStorage.setItem(sKey(id),raw);}} return JSON.parse(raw || 'null'); }catch(e){ return null; } }
+function validSave(j, cards){
+  return !!(j && !j.dead && Array.isArray(j.deck) && j.deck.length && typeof j.idx === 'number' && j.idx >= 0 && (j.idx < j.deck.length || (j.idx === j.deck.length && (j.finalPending || j.phase === 'end')))
+    && j.deck.every(function(x){ return typeof x === 'number' && x >= 0 && x < cards.length; }));
+}
+
+function S0(){
+  var st = BANK.start || {};
+  return {
+    hp: st.hp == null ? 100 : st.hp,
+    money: st.money == null ? 50 : st.money,
+    ally: st.ally == null ? 60 : st.ally,
+    folk: st.folk == null ? 50 : st.folk,
+    idx:0, dead:null, perks:[], relics:[], routes:[], stackUsed:false, pending:false, pendingPerks:null, pendingRelics:null, phase:'card', deck:buildDeck()
+  };
+}
+function clamp(v){ return Math.max(0, Math.min(100, Math.round(v))); }
+function has(id){ return !!(S && S.perks && S.perks.indexOf(id) >= 0); }
+
+function loadSave(){
+  var j = readSave(BANK.id);
+  if (validSave(j, CARDS)){
+    j.perks = j.perks || []; j.relics = j.relics || []; j.routes = j.routes || [];
+    j.pendingPerks = j.pendingPerks || null; j.pendingRelics = j.pendingRelics || null;
+    j.stackUsed = !!j.stackUsed;
+    j.pending = !!j.pending;
+    return j;
+  }
+  return null;
+}
+function save(){ try{ localStorage.setItem(sKey(BANK.id), JSON.stringify(S)); }catch(e){} }
+function clearSave(){ try{ localStorage.removeItem(sKey(BANK.id)); }catch(e){} }
+
+/* ───────── 震动（iPhone：点隐藏的原生 switch 触发 Taptic） ───────── */
+function vib(ms){
+  try{ if (navigator.vibrate) navigator.vibrate(ms || 12); }catch(e){}
+}
+/* 把一个区域里的 input.sw 都接上：change 时调用 fn(input) */
+function wireSwitches(root, fn){
+  var ins = root.querySelectorAll('input.sw');
+  for (var i=0;i<ins.length;i++){
+    (function(inp){
+      inp.addEventListener('change', function(ev){
+        ev.stopPropagation();
+        vib(12);
+        fn(inp);
+      });
+    })(ins[i]);
+  }
+}
+
+/* ───────── 音效 ───────── */
+var AC = null;
+function ac(){
+  try{
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }catch(e){ return null; }
+}
+function blip(freq, dur, type, vol, slideTo){
+  var c = ac(); if (!c) return;
+  try{
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(freq, c.currentTime);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + dur);
+    g.gain.setValueAtTime(vol || .08, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + dur + .02);
+  }catch(e){}
+}
+function thump(vol, from, to, dur){
+  var c = ac(); if (!c) return;
+  try{
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(from || 140, c.currentTime);
+    o.frequency.exponentialRampToValueAtTime(to || 40, c.currentTime + (dur || .22));
+    g.gain.setValueAtTime(vol || .3, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + (dur || .28));
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + (dur || .3) + .02);
+  }catch(e){}
+}
+
+function shake(power){
+  app.classList.remove('shake');
+  void app.offsetWidth;
+  app.style.setProperty('--sh', String(power || 1));
+  app.classList.add('shake');
+  setTimeout(function(){ app.classList.remove('shake'); }, 260);
+}
+
+/* ───────── 特效：闪屏 / 碎屑 / 大字 ───────── */
+var GREEN_EDGE = 'radial-gradient(ellipse at 50% 50%, rgba(60,230,120,0) 40%, rgba(60,230,120,.35) 72%, rgba(70,240,130,.92) 100%)';
+var RED_EDGE   = 'radial-gradient(ellipse at 50% 50%, rgba(255,60,60,0) 40%, rgba(255,60,60,.35) 72%, rgba(255,60,60,.92) 100%)';
+function flash(bg, a){
+  if (!flashEl) return;
+  flashEl.style.transition = 'none';
+  flashEl.style.background = bg;
+  flashEl.style.opacity = String(a == null ? .4 : a);
+  void flashEl.offsetWidth;
+  requestAnimationFrame(function(){
+    flashEl.style.transition = 'opacity .5s ease';
+    flashEl.style.opacity = '0';
+  });
+}
+function burst(x, y, color, n, power){
+  if (!partsEl) return;
+  for (var i=0;i<n;i++){
+    (function(){
+      var p = document.createElement('i');
+      p.className = 'par';
+      var ang = Math.random() * Math.PI * 2;
+      var dist = (power || 70) * (0.35 + Math.random() * 0.9);
+      var sz = 3 + Math.random() * 5;
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      p.style.width = p.style.height = sz + 'px';
+      p.style.background = color;
+      p.style.boxShadow = '0 0 8px ' + color;
+      p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * dist + 50) + 'px');
+      p.style.animationDelay = (Math.random() * .06) + 's';
+      partsEl.appendChild(p);
+      setTimeout(function(){ if (p.parentNode) p.parentNode.removeChild(p); }, 850);
+    })();
+  }
+}
+function stamp(text, cls){
+  if (!fx) return;
+  var el = document.createElement('div');
+  el.className = 'stamp ' + (cls || '');
+  el.textContent = text;
+  fx.appendChild(el);
+  setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 1000);
+}
+/* HUD 数字滚动 */
+function animVal(el, from, to, dur){
+  if (el._raf) cancelAnimationFrame(el._raf);
+  var t0 = performance.now();
+  function step(now){
+    var p = Math.min(1, (now - t0) / dur);
+    var e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(from + (to - from) * e);
+    if (p < 1) el._raf = requestAnimationFrame(step);
+    else { el._raf = null; el.textContent = to; }
+  }
+  el._raf = requestAnimationFrame(step);
+}
+
+/* ───────── 小丑牌栏（已拿到的权术卡） ───────── */
+function renderJokers(){
+  if (!jokersEl) return;
+  if (!S || !S.perks || !S.perks.length || !BANK){ jokersEl.innerHTML = ''; return; }
+  jokersEl.innerHTML = '<span class="jk-lbl">权 术</span>' + S.perks.map(function(id){
+    return '<span class="joker" id="jk-' + id + '">' + perkName(id) + '</span>';
+  }).join('');
+}
+function bounceJokers(ids){
+  for (var i=0;i<ids.length;i++){
+    var el = document.getElementById('jk-' + ids[i]);
+    if (!el) continue;
+    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+  }
+  if (ids.length > 1){
+    setTimeout(function(){ stamp('× ' + ids.length + ' 触 发', 'gold'); }, 220);
+  }
+}
+
+/* ───────── HUD ───────── */
+function buildHud(){
+  hud.innerHTML =
+    '<div class="hud-top"><span id="hud-ch">·</span><span class="step" id="hud-step"></span></div>' +
+    '<div class="stats">' + NS.map(function(k){
+      return '<div class="stat" data-k="' + k + '">' +
+        '<div class="stat-head"><span>' + NM[k] + '</span><span class="val" id="v-' + k + '">0</span></div>' +
+        '<div class="bar"><i id="b-' + k + '"></i></div></div>';
+    }).join('') + '</div>';
+  renderJokers();
+}
+function syncHud(bumpKey){
+  for (var i=0;i<NS.length;i++){
+    var k = NS[i];
+    var v = document.getElementById('v-' + k);
+    var b = document.getElementById('b-' + k);
+    if (!v) continue;
+    var tv = S ? S[k] : 0;
+    if (disp[k] === undefined || disp[k] === tv){ v.textContent = tv; }
+    else { animVal(v, disp[k], tv, 360); }
+    disp[k] = tv;
+    b.style.width = tv + '%';
+    var box = document.querySelector('.stat[data-k="' + k + '"]');
+    if (box){
+      if (S && tv <= 20) box.classList.add('low'); else box.classList.remove('low');
+      if (S && tv > 90) box.classList.add('fire'); else box.classList.remove('fire');
+    }
+    if (bumpKey === k){ v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump'); }
+  }
+  var cc = S ? curCard() : null;
+  var ch = document.getElementById('hud-ch');
+  var st = document.getElementById('hud-step');
+  if (ch) ch.textContent = cc ? cc.chName : '';
+  if (st) st.textContent = S ? (Math.min(S.idx + 1, dl()) + ' / ' + dl()) : '';
+}
+
+/* ───────── 渲染 ───────── */
+function render(){
+  window.scrollTo(0,0); stage.scrollTop = 0;
+  if (phase === 'home') renderHome();
+  else if (phase === 'bank') renderBankScreen();
+  else if (phase === 'rule') renderRule();
+  else if (phase === 'card') renderCard();
+  else if (phase === 'chap') renderChap();
+  else if (phase === 'perk') renderPerk();
+  else if (phase === 'relic') renderRelic();
+  else if (phase === 'route') renderRoute();
+  else if (phase === 'archive') renderArchive();
+  else if (phase === 'codex') renderCodex();
+  else if (phase === 'end') renderEnd();
+}
+
+function renderHome(){
+  hud.innerHTML = '';
+  if (jokersEl) jokersEl.innerHTML = '';
+  stage.innerHTML =
+    '<section class="cover">' +
+      '<div class="eyebrow">READ · CHOOSE · SURVIVE</div>' +
+      '<h1>读书肉鸽</h1>' +
+      '<div class="sub">四 套 题 库</div>' +
+      '<div class="banks">' + BANKS.map(function(b){
+        var sv = validSave(readSave(b.id), b.cards || []) ? readSave(b.id) : null;
+        var n = (b.cards || []).length;
+        var st = sv ? ('继续 · 第 ' + Math.min((sv.idx || 0) + 1, (sv.deck || []).length || 1) + ' 关') : (n + ' 张卡 · 每局抽 30 张');
+        return '<label class="bankcard tap">' +
+          '<input type="checkbox" switch class="sw" data-bank="' + b.id + '">' +
+          '<div class="bc-head"><span class="bc-name">' + b.short + '</span><span class="bc-flag">' + (sv ? '● 有存档' : '') + '</span></div>' +
+          '<div class="bc-sub">' + b.NM.hp + ' · ' + b.NM.money + ' · ' + b.NM.ally + ' · ' + b.NM.folk + '</div>' +
+          '<div class="bc-state">' + st + '</div>' +
+        '</label>';
+      }).join('') + '</div>' +
+      '<p class="foot">每一关：读一段原文，做一个选择。<br>击败章节 Boss，获取遗物，选择下一段命运。</p>' +
+      '<label class="btn ghost tap">王朝档案<input type="checkbox" switch class="sw" data-act="archive"></label>' +
+      '<label class="btn ghost tap">结局图鉴<input type="checkbox" switch class="sw" data-act="codex"></label>' +
+    '</section>';
+  wireSwitches(stage, function(inp){ if(inp.dataset.act==='archive'){phase='archive';renderArchive();} else if(inp.dataset.act==='codex'){phase='codex';renderCodex();} else openBank(inp.dataset.bank); });
+}
+
+function openBank(id){
+  BANK = bankById(id);
+  if (!BANK) return;
+  CARDS = BANK.cards || [];
+  NM = BANK.NM;
+  phase = 'bank';
+  try{ document.title = BANK.name + ' · 读书肉鸽'; }catch(e){}
+  render();
+}
+
+function renderBankScreen(){
+  hud.innerHTML = '';
+  if (jokersEl) jokersEl.innerHTML = '';
+  var sv = validSave(readSave(BANK.id), CARDS) ? readSave(BANK.id) : null;
+  stage.innerHTML =
+    '<section class="cover">' +
+      '<div class="eyebrow">READ · CHOOSE · SURVIVE</div>' +
+      '<h1>' + BANK.name + '</h1>' +
+      '<div class="sub">' + BANK.sub + '</div>' +
+      '<p class="blurb">' + BANK.blurb + '<br>' + maxStages() + ' 关，' + maxStages() + ' 次选择。<br>每局不一样的关卡。<br>活着读到最后一页。</p>' +
+      (sv ? '<label class="btn tap">继续上次（第 ' + (sv.idx + 1) + ' 关）<input type="checkbox" switch class="sw" data-act="cont"></label>' : '') +
+      '<label class="btn tap">开始新的一局<input type="checkbox" switch class="sw" data-act="start"></label>' +
+      '<label class="btn ghost tap">怎么玩 / 规则<input type="checkbox" switch class="sw" data-act="rule"></label>' +
+      '<label class="btn link tap">← 换一个题库<input type="checkbox" switch class="sw" data-act="home"></label>' +
+    '</section>';
+  wireSwitches(stage, function(inp){
+    var act = inp.dataset.act;
+    ac();
+    if (act === 'start') newGame();
+    else if (act === 'cont'){ S = loadSave(); phase = S.phase || (S.pending ? 'perk' : 'card'); buildHud(); syncHud(); render(); }
+    else if (act === 'rule'){ phase = 'rule'; render(); }
+    else if (act === 'home'){ phase = 'home'; render(); }
+  });
+}
+
+function renderRule(){
+  var n = NM;
+  var sd = BANK.statDesc || {};
+  stage.innerHTML =
+    '<section class="rule">' +
+      '<h2>怎么玩</h2>' +
+      '<p>' + BANK.blurb + '每一关先读一段，再选一个做法。<br>没有标准答案——只有后果。</p>' +
+      '<h2>四条命</h2>' +
+      '<ul>' +
+        '<li><b>' + n.hp + '</b> —— ' + (sd.hp || '') + '</li>' +
+        '<li><b>' + n.money + '</b> —— ' + (sd.money || '') + '</li>' +
+        '<li><b>' + n.ally + '</b> —— ' + (sd.ally || '') + '</li>' +
+        '<li><b>' + n.folk + '</b> —— ' + (sd.folk || '') + '</li>' +
+      '</ul>' +
+      '<h2>权术卡</h2>' +
+      '<p>每过五关，三选一：一张永久生效的权术卡，从下一关开始改规则。</p>' +
+      '<p>每一章有 4 张卡，每局随机抽 3 张——换个开局，抽到的关卡就不一样。</p>' +
+      '<p>' + maxStages() + ' 关走完，你还站着，就算赢。</p>' +
+      '<p>关掉页面也不会丢进度。</p>' +
+      '<label class="btn tap">明白了<input type="checkbox" switch class="sw" data-act="back"></label>' +
+    '</section>';
+  wireSwitches(stage, function(){ phase = 'bank'; render(); });
+}
+
+function newGame(){
+  disp = {};
+  S = S0(); phase = 'card'; S.phase = phase; save(); buildHud(); syncHud(); render();
+}
+
+function renderCard(){
+  var c = curCard();
+  buildHud(); syncHud();
+  stage.innerHTML =
+    '<article class="card">' +
+      '<div class="tag">' + c.chName + (((S.idx + 1) % PER_CH === 0) ? '　·　BOSS' : '') + '</div>' +
+      '<blockquote class="quote">「' + c.quote + '」</blockquote>' +
+      '<div class="cite">——' + (BANK.citePrefix || '') + c.cite + '</div>' +
+      '<p class="scene">' + c.scene + '</p>' +
+      '<div class="opts">' + c.opts.map(function(o, i){
+        return '<label class="opt tap" data-i="' + i + '">' +
+          '<input type="checkbox" switch class="sw" data-i="' + i + '">' +
+          '<span class="key">' + 'ABC'[i] + '</span><span>' + o.t + '</span></label>';
+      }).join('') + '</div>' +
+    '</article>';
+  wireSwitches(stage, function(inp){ choose(Number(inp.dataset.i)); });
+}
+
+function renderChap(){
+  var c = curCard();
+  var no = c.chName.split('·')[0].trim();
+  var nm = (c.chName.split('·')[1] || '').trim();
+  buildHud(); syncHud();
+  stage.innerHTML =
+    '<label class="chapscreen tap">' +
+      '<input type="checkbox" switch class="sw" data-act="go">' +
+      '<div class="no">' + no + '</div>' +
+      '<div class="nm">' + nm + '</div>' +
+      '<div class="hint">点一下，翻页</div>' +
+    '</label>';
+  wireSwitches(stage, function(){ phase = 'card'; render(); });
+}
+
+/* ───────── 权术卡 ───────── */
+function drawPerks(){
+  if (S.pendingPerks && S.pendingPerks.length) return S.pendingPerks.map(perkById).filter(Boolean);
+  var pool = [];
+  for (var i=0;i<PERKS.length;i++) if (S.perks.indexOf(PERKS[i].id) < 0) pool.push(PERKS[i]);
+  for (var x=pool.length-1;x>0;x--){ var j = Math.floor(Math.random()*(x+1)); var t = pool[x]; pool[x]=pool[j]; pool[j]=t; }
+  return pool.slice(0, Math.min(3, pool.length));
+}
+
+function renderPerk(){
+  PICK = drawPerks();
+  if (!S.pendingPerks) { S.pendingPerks = PICK.map(function(p){return p.id;}); save(); }
+  buildHud(); syncHud();
+  stage.innerHTML =
+    '<section class="perks">' +
+      '<div class="eyebrow">权 术 卡</div>' +
+      '<h2>抽一张 · 永久生效</h2>' +
+      '<div class="perk-list">' + PICK.map(function(p){
+        return '<label class="perk tap">' +
+          '<input type="checkbox" switch class="sw" data-id="' + p.id + '">' +
+          '<div class="perk-name">' + p.name + '</div>' +
+          '<div class="perk-desc">' + p.desc(NM) + '</div>' +
+        '</label>';
+      }).join('') + '</div>' +
+    '</section>';
+  wireSwitches(stage, function(inp){ pickPerk(inp.dataset.id); });
+}
+
+function pickPerk(id){
+  S.perks.push(id);
+  S.pending = false; S.pendingPerks = null;
+  S.phase = 'card';
+  PICK = null;
+  save();
+  blip(520, .09, 'triangle', .09, 780);
+  if (S.idx > 0 && S.idx % PER_CH === 0){ phase='relic'; S.pendingRelics=null; }
+  else if (curCard().ch !== prevCard().ch) phase = 'chap'; else phase = 'card';
+  S.phase=phase; save(); render();
+}
+
+/* ───────── 选择 → 结算 ───────── */
+function checkDead(){
+  for (var i=0;i<BANK.deads.length;i++) if (S[BANK.deads[i].k] <= 0) return BANK.deads[i].name;
+  return null;
+}
+function deathLine(dead){
+  for (var i=0;i<BANK.deads.length;i++) if (BANK.deads[i].name === dead) return BANK.deads[i].line;
+  return '';
+}
+
+function choose(i){
+  var c = curCard();
+  var o = c.opts[i];
+  var ins = stage.querySelectorAll('input.sw');
+  for (var b=0;b<ins.length;b++) ins[b].disabled = true;
+
+  ac();
+  thump(.34, 150, 45, .2);
+
+  var before = { hp:S.hp, money:S.money, ally:S.ally, folk:S.folk };
+  var f = {};
+  for (var k in o.fx) f[k] = o.fx[k];
+
+  var trig = [];
+
+  // 权术卡：伤害 −30%
+  if (has('prop')   && f.folk  < 0){ f.folk  = Math.ceil(f.folk  * 2 / 3); trig.push('prop'); }
+  if (has('police') && f.ally  < 0){ f.ally  = Math.ceil(f.ally  * 2 / 3); trig.push('police'); }
+  if (has('slush')  && f.money < 0){ f.money = Math.ceil(f.money * 2 / 3); trig.push('slush'); }
+  if (has('court')  && f.hp    < 0){ f.hp    = Math.ceil(f.hp    * 2 / 3); trig.push('court'); }
+
+  for (var k2 in f) S[k2] = clamp(S[k2] + f[k2]);
+
+  // 遗物被动：对本次结算进行小幅修正。
+  if (S.relics.indexOf('laurel')>=0 && f.hp>0) S.hp=clamp(S.hp+1);
+  if (S.relics.indexOf('coin')>=0 && f.money>0) S.money=clamp(S.money+2);
+  if (S.relics.indexOf('seal')>=0 && f.ally<0) S.ally=clamp(S.ally+1);
+  if (S.relics.indexOf('lantern')>=0 && f.folk<0) S.folk=clamp(S.folk+1);
+
+  var notes = [];
+
+  // 钱见底
+  if (S.money <= 0){
+    S.money = 0;
+    var pen = has('slush') ? 5 : 10;
+    S.ally = clamp(S.ally - pen);
+    notes.push(BANK.moneyEmpty + ' · ' + NM.ally + ' −' + pen);
+    if (has('slush')) trig.push('slush');
+  }
+  if (has('floor') && S.folk < 25){ S.folk = 25; trig.push('floor'); }
+
+  var dead = checkDead();
+
+  // 替罪羊：第一次倒下不死
+  if (dead && has('stack') && !S.stackUsed){
+    S.stackUsed = true;
+    trig.push('stack');
+    S.hp = 35; S.money = 5; S.ally = 5; S.folk = 5;
+    dead = null;
+    notes.push('替罪羊 · 你活了下来');
+  }
+
+  // 每过一关的效果
+  if (!dead){
+    if (has('donor'))  { S.money = clamp(S.money + 3); trig.push('donor'); }
+    if (has('bread'))  { S.folk  = clamp(S.folk  + 2); trig.push('bread'); }
+    if (has('fear'))   { S.ally = clamp(S.ally + 2); S.folk = clamp(S.folk - 1); trig.push('fear'); }
+    if (has('fan'))    { S.hp   = clamp(S.hp   + 2); trig.push('fan'); }
+    if (has('tariff')) { S.money = clamp(S.money + 2); S.folk = clamp(S.folk - 1); trig.push('tariff'); }
+    if (has('purge'))  { S.ally = clamp(S.ally + 2); S.hp = clamp(S.hp - 1); trig.push('purge'); }
+    if (has('floor') && S.folk < 25) S.folk = 25;
+    dead = checkDead();
+  }
+
+  trig = trig.filter(function(x, idx){ return trig.indexOf(x) === idx; });
+
+  var after = { hp:S.hp, money:S.money, ally:S.ally, folk:S.folk };
+  showFx(before, after, notes, o, dead, trig);
+}
+
+function showFx(before, after, notes, o, dead, trig){
+  fx.classList.add('on');
+  fx.innerHTML = '<div class="fx-items" id="fx-items"></div>';
+  var itemsEl = document.getElementById('fx-items');
+  var items = [];
+  for (var i=0;i<NS.length;i++){
+    var k = NS[i];
+    var d = after[k] - before[k];
+    if (d !== 0) items.push({ k:k, d:d });
+  }
+
+  var ST = BANK.stamps || { hit:{}, gain:{} };
+  var HIT = ST.hit || {}, GAIN = ST.gain || {};
+  if (trig && trig.length) bounceJokers(trig);
+  if (notes && notes.length && trig && trig.length){
+    notes = notes.concat(trig.map(function(id){ return '权术 · ' + perkName(id); }));
+  }
+
+  var delay = 120;
+  items.forEach(function(it){
+    setTimeout(function(){
+      var el = document.createElement('div');
+      el.className = 'fx-item ' + (it.d > 0 ? 'plus' : 'minus');
+      el.innerHTML = '<span class="fx-label">' + NM[it.k] + '</span>' +
+                     '<span class="fx-num">' + (it.d > 0 ? '+' : '') + it.d + '</span>';
+      itemsEl.appendChild(el);
+      var mag = Math.min(2.6, 0.8 + Math.abs(it.d) / 14);
+      shake(mag);
+      var r = el.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (it.d > 0){
+        blip(520, .09, 'triangle', .09, 780);
+        flash(GREEN_EDGE, Math.min(.9, .5 + it.d / 40));
+        burst(cx, cy, '#f0d28a', 10 + Math.min(8, it.d), 70);
+        if (it.d >= 15) stamp(GAIN[it.k] || '大 笔 进 账', 'gold');
+      } else {
+        blip(300, .16, 'sawtooth', .1, 110);
+        flash(RED_EDGE, Math.min(.95, .55 + (-it.d) / 40));
+        burst(cx, cy, '#ff5252', 10 + Math.min(8, -it.d), 70);
+        if (it.d <= -15) stamp(HIT[it.k] || '重 创', 'red');
+      }
+      syncHud(it.k);
+    }, delay);
+    delay += 300;
+  });
+
+  if (notes && notes.length){
+    setTimeout(function(){
+      var n = document.createElement('div');
+      n.className = 'fx-note';
+      n.textContent = notes.join(' · ');
+      itemsEl.appendChild(n);
+      syncHud('ally');
+    }, delay);
+    delay += 260;
+  }
+
+  setTimeout(function(){
+    var res = document.createElement('div');
+    res.className = 'fx-res';
+    res.innerHTML = '<p class="res-text">' + o.res + '</p>' +
+      (dead ? '<p class="res-dead">☠ ' + dead + '</p>' : '');
+    fx.appendChild(res);
+    if (dead){ flash(RED_EDGE, .9); shake(2.6); thump(.45, 120, 30, .5); }
+
+    var btn = document.createElement('label');
+    btn.className = 'btn tap';
+    btn.textContent = dead ? '……认命' : '继续 →';
+    var sw = document.createElement('input');
+    sw.type = 'checkbox'; sw.setAttribute('switch', ''); sw.className = 'sw';
+    btn.appendChild(sw);
+    fx.appendChild(btn);
+    sw.addEventListener('change', function(){
+      vib(12);
+      fx.classList.remove('on');
+      fx.innerHTML = '';
+      nextAfterFx(dead);
+    });
+  }, delay + 120);
+}
+
+function nextAfterFx(dead){
+  if (dead){
+    S.dead = dead;
+    phase = 'end'; S.phase='end';
+    save();
+    render();
+    return;
+  }
+  S.idx++;
+  if (S.idx >= dl()){
+    // 最后一章 Boss 同样先领取遗物；路线选择后再进入结局。
+    S.finalPending = true; S.pendingRelics = null; S.phase='relic'; phase='relic'; save(); render(); return;
+  }
+  // 每五关抽取权术卡；每章第三关视为 Boss，胜利后进入遗物与路线选择。
+  if (S.idx % PER_EVERY === 0){
+    S.pending = true; S.phase = 'perk'; save(); phase = 'perk'; render(); return;
+  }
+  if (S.idx % PER_CH === 0){
+    S.pendingRelics = null; S.phase = 'relic'; save(); phase = 'relic'; render(); return;
+  }
+  if (curCard().ch !== prevCard().ch) phase = 'chap'; else phase = 'card';
+  S.phase = phase; save(); render();
+}
+
+/* ───────── v7：遗物、路线、档案与图鉴 ───────── */
+var RELICS = [
+  {id:'laurel',name:'桂冠',desc:'每次选择获得正向学业/权位收益时，额外恢复 1 点。'},
+  {id:'coin',name:'古金币',desc:'每次获得国库/生活费/存款时，额外获得 2 点。'},
+  {id:'seal',name:'玉玺',desc:'每次联盟/人脉受到负面影响时，抵消 1 点。'},
+  {id:'lantern',name:'长明灯',desc:'每次民心/心情受到负面影响时，抵消 1 点。'},
+  {id:'mirror',name:'青铜镜',desc:'获得遗物时，立即恢复 8 点心态/民心。'},
+  {id:'banner',name:'军旗',desc:'获得遗物时，立即恢复 8 点联盟/人脉。'},
+  {id:'ledger',name:'账簿',desc:'获得遗物时，立即获得 8 点资金。'},
+  {id:'crown',name:'旧王冠',desc:'获得遗物时，立即恢复 8 点权位/学业。'},
+  {id:'map',name:'远征地图',desc:'获得遗物时，立即恢复 5 点资金与 5 点人脉。'},
+  {id:'phoenix',name:'不死鸟羽',desc:'获得遗物时，立即恢复 5 点权位与 5 点心态。'}
+];
+var ROUTES = [
+  {id:'steady',name:'休养生息',desc:'恢复 12 点心态，并恢复 8 点权位/学业。',fx:{folk:12,hp:8}},
+  {id:'wealth',name:'积蓄力量',desc:'获得 15 点资金，但损失 5 点民心/心情。',fx:{money:15,folk:-5}},
+  {id:'conspiracy',name:'暗中结盟',desc:'获得 12 点联盟/人脉，但损失 6 点权位/学业。',fx:{ally:12,hp:-6}}
+];
+function relicName(id){var r=RELICS.filter(function(x){return x.id===id;})[0];return r?r.name:id;}
+function getMeta(){try{return JSON.parse(localStorage.getItem(META_KEY)||'{}')||{};}catch(e){return {};}}
+function putMeta(m){try{localStorage.setItem(META_KEY,JSON.stringify(m));}catch(e){}}
+function hiddenTitle(s,dead,e){
+  if(dead && s.stackUsed) return '九死一生';
+  if(!dead && s.relics.length>=5) return '王朝奠基者';
+  if(!dead && s.routes.indexOf('steady')>=2) return '太平盛世';
+  if(!dead && s.money>=90) return '富可敌国';
+  if(!dead && s.hp>=90 && s.ally>=80) return '铁腕君主';
+  if(!dead && s.folk>=90) return '众望所归';
+  if(!dead && s.perks.length>=5) return '权术大师';
+  return null;
+}
+function recordRun(bankId,dead,e,title,s){
+  var m=getMeta(); if(!m.banks)m.banks={}; if(!m.banks[bankId])m.banks[bankId]={runs:0,wins:0,deaths:0,relics:[],titles:[]};
+  var b=m.banks[bankId]; b.runs++; if(dead)b.deaths++;else b.wins++;
+  (s.relics||[]).forEach(function(id){if(b.relics.indexOf(id)<0)b.relics.push(id);});
+  if(title && b.titles.indexOf(title)<0)b.titles.push(title);
+  if(!m.endings)m.endings={}; if(!m.endings[bankId])m.endings[bankId]=[];
+  if(!dead && e && m.endings[bankId].indexOf(e.n)<0)m.endings[bankId].push(e.n);
+  m.last={bank:bankId,ending:dead||e.n,title:title||'',at:Date.now()}; putMeta(m);
+}
+function renderRelic(){
+  var ids=S.pendingRelics;
+  if(!ids){var pool=RELICS.filter(function(r){return S.relics.indexOf(r.id)<0;});shuffle(pool);ids=pool.slice(0,3).map(function(r){return r.id;});S.pendingRelics=ids;S.phase='relic';save();}
+  var choices=ids.map(function(id){return RELICS.filter(function(r){return r.id===id;})[0];}).filter(Boolean);
+  buildHud();syncHud();
+  stage.innerHTML='<section class="perks"><div class="v7-kicker">CHAPTER BOSS DEFEATED</div><div class="v7-title">战利品</div><p class="v7-muted">章节首领已被击败。选择一件遗物，它将在本局持续生效。</p><div class="v7-list">'+choices.map(function(r){return '<label class="perk tap"><input type="checkbox" switch class="sw" data-id="'+r.id+'"><div class="perk-name">✦ '+r.name+'</div><div class="perk-desc">'+r.desc+'</div></label>';}).join('')+'</div></section>';
+  wireSwitches(stage,function(inp){takeRelic(inp.dataset.id);});
+}
+function takeRelic(id){if(S.relics.indexOf(id)<0)S.relics.push(id);S.pendingRelics=null;
+  if(id==='mirror')S.folk=clamp(S.folk+8);if(id==='banner')S.ally=clamp(S.ally+8);if(id==='ledger')S.money=clamp(S.money+8);if(id==='crown')S.hp=clamp(S.hp+8);if(id==='map'){S.money=clamp(S.money+5);S.ally=clamp(S.ally+5);}if(id==='phoenix'){S.hp=clamp(S.hp+5);S.folk=clamp(S.folk+5);}
+  S.phase='route';save();phase='route';render();}
+function renderRoute(){buildHud();syncHud();stage.innerHTML='<section class="perks"><div class="v7-kicker">CHOOSE YOUR DESTINY</div><div class="v7-title">下一段命运</div><p class="v7-muted">离开本章前，选择一条路线。每条路都有代价。</p><div class="v7-list">'+ROUTES.map(function(r){return '<label class="perk tap"><input type="checkbox" switch class="sw" data-id="'+r.id+'"><div class="perk-name">'+r.name+'</div><div class="perk-desc">'+r.desc+'</div></label>';}).join('')+'</div></section>';wireSwitches(stage,function(inp){takeRoute(inp.dataset.id);});}
+function takeRoute(id){var r=ROUTES.filter(function(x){return x.id===id;})[0];if(!r)return;S.routes.push(id);Object.keys(r.fx).forEach(function(k){S[k]=clamp(S[k]+r.fx[k]);});var dead=checkDead();if(dead){S.dead=dead;S.finalPending=false;S.phase='end';phase='end';}else if(S.finalPending){S.finalPending=false;S.phase='end';phase='end';}else{S.phase='chap';phase='chap';}save();render();}
+function renderArchive(){var m=getMeta(),b=(m.banks&&m.banks[BANK?BANK.id:'gov'])||null;var html='<section class="rule"><div class="v7-kicker">DYNASTY RECORDS</div><div class="v7-title">王朝档案</div><p class="v7-muted">记录每套题库的历次统治与冒险。</p><div class="v7-list">';BANKS.forEach(function(x){var d=(m.banks&&m.banks[x.id])||{runs:0,wins:0,deaths:0,relics:[],titles:[]};html+='<div class="v7-item"><b>'+x.name+'</b><span>总局数 '+d.runs+' · 胜利 '+d.wins+' · 失败 '+d.deaths+'<br>遗物 '+d.relics.length+'/'+RELICS.length+'：'+(d.relics.length?d.relics.map(relicName).join('、'):'尚未发现')+'<br>隐藏称号 '+d.titles.length+'：'+(d.titles.length?d.titles.join('、'):'尚未解锁')+'</span></div>';});html+='</div><label class="btn ghost tap">返回<input type="checkbox" switch class="sw"></label></section>';stage.innerHTML=html;wireSwitches(stage,function(){phase='home';render();});}
+function renderCodex(){var m=getMeta();var html='<section class="rule"><div class="v7-kicker">ENDING ARCHIVE</div><div class="v7-title">结局图鉴</div><p class="v7-muted">已经解锁的结局会永久记录在这里。</p><div class="v7-list">';BANKS.forEach(function(x){var found=(m.endings&&m.endings[x.id])||[];html+='<div class="v7-item"><b>'+x.name+' · '+found.length+'/'+(x.endings||[]).length+'</b><span>'+(found.length?found.join('　·　'):'尚未解锁任何结局')+'</span></div>';});html+='</div><label class="btn ghost tap">返回<input type="checkbox" switch class="sw"></label></section>';stage.innerHTML=html;wireSwitches(stage,function(){phase='home';render();});}
+
+/* ───────── 结局：条件表，从上往下第一个满足的 ───────── */
+function endingOf(s){
+  var list = BANK.endings || [];
+  for (var i=0;i<list.length;i++){
+    if (!list[i].test || list[i].test(s)) return list[i];
+  }
+  return { n:'幸存者', d:'你走到了最后。' };
+}
+
+function renderEnd(){
+  buildHud(); syncHud();
+  var dead = S.dead;
+  var e = dead ? null : endingOf(S);
+  var big = dead ? dead : e.n;
+  var desc = dead ? deathLine(dead) : e.d;
+
+  var perkNames = S.perks.map(function(id){ return perkName(id); }).filter(Boolean);
+  var title = hiddenTitle(S, dead, e);
+  if (!S.recorded) { recordRun(BANK.id, dead, e, title, S); S.recorded=true; save(); }
+
+  stage.innerHTML =
+    '<section class="end">' +
+      '<div class="eyebrow">' + (dead ? 'GAME OVER' : 'THE END') + '</div>' +
+      '<div class="big' + (dead ? ' dead' : '') + '">' + big + '</div>' +
+      '<p class="desc">' + desc + '</p>' +
+      (title ? '<div class="rank">隐藏称号 · ' + title + '</div>' : '') +
+      '<p class="stats-line">' + NM.hp + ' ' + S.hp + ' · ' + NM.money + ' ' + S.money + ' · ' + NM.ally + ' ' + S.ally + ' · ' + NM.folk + ' ' + S.folk + '</p>' +
+      '<p class="stats-line">走到第 ' + Math.min(S.idx + 1, dl()) + ' / ' + dl() + ' 关</p>' +
+      (perkNames.length ? '<p class="perks-line">权术卡：' + perkNames.join('、') + '</p>' : '') +
+      (S.relics && S.relics.length ? '<p class="perks-line">遗物：' + S.relics.map(relicName).join('、') + '</p>' : '') +
+      '<label class="btn tap" style="margin-top:26px">再来一局<input type="checkbox" switch class="sw" data-act="again"></label>' +
+      '<label class="btn link tap">换个题库<input type="checkbox" switch class="sw" data-act="home"></label>' +
+    '</section>';
+  wireSwitches(stage, function(inp){
+    if (inp.dataset.act === 'home'){ phase = 'home'; render(); }
+    else newGame();
+  });
+
+  if (dead){
+    setTimeout(function(){ thump(.5, 120, 30, .6); blip(180, .5, 'sawtooth', .1, 40); }, 120);
+    shake(2);
+  }
+}
+
+/* ───────── 启动 ───────── */
+phase = 'home';
+render();
+if ('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+})();
+</script>
+</body>
+</html>
